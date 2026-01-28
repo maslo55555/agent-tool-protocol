@@ -13,7 +13,7 @@
  */
 
 import { AgentToolProtocolClient, ClientCallbackError } from '@mondaydotcomorg/atp-client';
-import type { ClientHooks } from '@mondaydotcomorg/atp-client';
+import type { AgentToolProtocolClientOptions } from '@mondaydotcomorg/atp-client';
 import type { ExecutionResult, ExecutionConfig, ClientTool } from '@mondaydotcomorg/atp-protocol';
 import { log } from '@mondaydotcomorg/atp-runtime';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
@@ -43,11 +43,10 @@ export interface ApprovalResponse {
 /**
  * Options for creating the LangGraph ATP client
  */
-export interface LangGraphATPClientOptions {
+export interface LangGraphATPClientOptions
+	extends Omit<AgentToolProtocolClientOptions, 'baseUrl' | 'serviceProviders'> {
 	/** Base URL of ATP server */
-	serverUrl: string;
-	/** Custom headers for authentication (e.g., { Authorization: 'Bearer token' }) */
-	headers?: Record<string, string>;
+	serverUrl?: string;
 	/** LangChain LLM for atp.llm.call() sampling */
 	llm: BaseChatModel;
 	/**
@@ -70,10 +69,6 @@ export interface LangGraphATPClientOptions {
 	 * Direct approval handler (only used if useLangGraphInterrupts = false)
 	 */
 	approvalHandler?: (message: string, context?: Record<string, unknown>) => Promise<boolean>;
-	/**
-	 * Hooks for intercepting and modifying client behavior
-	 */
-	hooks?: ClientHooks;
 }
 
 /**
@@ -122,6 +117,7 @@ export class LangGraphATPClient {
 	constructor(options: LangGraphATPClientOptions) {
 		const {
 			serverUrl,
+			server,
 			headers,
 			llm,
 			embeddings,
@@ -133,6 +129,7 @@ export class LangGraphATPClient {
 
 		this.client = new AgentToolProtocolClient({
 			baseUrl: serverUrl,
+			server,
 			headers,
 			hooks,
 			serviceProviders: tools ? { tools } : undefined,
